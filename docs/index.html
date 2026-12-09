@@ -190,7 +190,9 @@ git config --global user.useConfigOnly true</code></pre>
         <h3>Check what is already out there</h3>
 <pre><code>gitwho audit --all ~/code</code></pre>
         <p>Lists every author email in your local repositories and flags the ones that are
-        not <code>@users.noreply.github.com</code>.</p>
+        not <code>@users.noreply.github.com</code>. Prefer a page? <code>gitwho serve ~/code</code>
+        opens the same audit on <code>127.0.0.1</code>, with a link to the raw patch for every
+        exposed commit.</p>
       </li>
       <li>
         <h3>Rewrite the history, if you need to</h3>

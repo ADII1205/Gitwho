@@ -3,6 +3,7 @@ import process from 'node:process'
 import path from 'node:path'
 import { patchUrl, parsePatch, parseTarget } from '../lib/patch.mjs'
 import { findRepos, readLog, summarizeEmails } from '../lib/audit.mjs'
+import { startServer } from '../lib/server.mjs'
 
 const HELP = `
 gitwho — see the identity a commit actually carries, and audit your own repos.
@@ -10,6 +11,7 @@ gitwho — see the identity a commit actually carries, and audit your own repos.
 Usage
   gitwho commit <url|owner/repo@sha>   Show the raw From header of one commit
   gitwho audit [path] [--all]          List author emails in your local repos
+  gitwho serve [path] [--port=4190]    Local page for YOUR commits only
   gitwho --help
 
 Options
@@ -150,6 +152,49 @@ function auditCommand(target, all) {
   return 0
 }
 
+async function serveCommand(target) {
+  const root = path.resolve(target || '.')
+  const portFlag = args.find((a) => a.startsWith('--port'))
+  const port = portFlag && portFlag.includes('=') ? Number(portFlag.split('=')[1]) : 4190
+
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    console.error(`Invalid port: ${port}`)
+    return 1
+  }
+
+  const { url, report } = await startServer({ root, port })
+
+  console.log('')
+  console.log(`${bold('gitwho')}  ${dim(root)}`)
+  console.log(`  ${bold(url)}`)
+  console.log(dim('  Bound to 127.0.0.1. No username field: the target comes from git config.'))
+  console.log('')
+  console.log(dim('  Auditing local history (this can take a few seconds)…'))
+
+  const audit = report()
+
+  console.log('')
+  console.log(`${bold('repos')}   ${audit.repos.length}`)
+  for (const email of audit.identities) {
+    console.log(`${bold('email')}   ${email}`)
+  }
+
+  if (audit.exposedCommits) {
+    console.log(`${bold('status')}  ${red('EXPOSED')} — ${audit.exposedCommits} commit${audit.exposedCommits === 1 ? '' : 's'} in ${audit.exposed.length} repo${audit.exposed.length === 1 ? '' : 's'}`)
+  } else if (audit.identities.length) {
+    console.log(`${bold('status')}  ${green('noreply')} — nothing personal leaks`)
+  } else {
+    console.log(`${bold('status')}  no committer identity configured in git config`)
+  }
+
+  console.log(dim('  Ctrl+C to stop.'))
+  console.log('')
+
+  // Keep the process alive until the user interrupts it.
+  await new Promise(() => {})
+  return 0
+}
+
 async function main() {
   if (!args.length || flags.has('--help') || args.includes('-h')) {
     console.log(HELP.trim())
@@ -166,6 +211,9 @@ async function main() {
   }
   if (command === 'audit') {
     return auditCommand(rest[0], flags.has('--all'))
+  }
+  if (command === 'serve') {
+    return serveCommand(rest[0])
   }
 
   console.error(`Unknown command: ${command}`)
