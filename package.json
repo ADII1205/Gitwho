@@ -1,0 +1,25 @@
+{
+  "name": "gitwho",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Inspect the raw identity behind a commit and audit your own repos for exposed email addresses.",
+  "type": "module",
+  "bin": {
+    "gitwho": "bin/gitwho.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "git",
+    "privacy",
+    "email",
+    "noreply",
+    "commit",
+    "audit"
+  ],
+  "license": "MIT"
+}
