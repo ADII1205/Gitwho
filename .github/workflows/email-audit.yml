@@ -1,0 +1,73 @@
+name: Email exposure audit
+
+# Reusable workflow. Call it from any repository:
+#
+#   jobs:
+#     email-audit:
+#       uses: ADII1205/Gitwho/.github/workflows/email-audit.yml@main
+#       with:
+#         fail-on-exposed: true
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: Directory to audit, relative to the repository root
+        type: string
+        default: '.'
+      fail-on-exposed:
+        description: Fail the job when a non-noreply author email is found
+        type: boolean
+        default: false
+      gitwho-ref:
+        description: Git ref of ADII1205/Gitwho to run
+        type: string
+        default: 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit commit identities
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          # The audit reads history, so a shallow clone would only see one commit.
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check out gitwho
+        uses: actions/checkout@v4
+        with:
+          repository: ADII1205/Gitwho
+          ref: ${{ inputs.gitwho-ref }}
+          path: .gitwho
+          fetch-depth: 1
+
+      - name: Audit author emails
+        id: audit
+        shell: bash
+        env:
+          TARGET: ${{ inputs.path }}
+        run: |
+          set -euo pipefail
+          json="$RUNNER_TEMP/gitwho-audit.json"
+
+          node .gitwho/bin/gitwho.mjs audit "$TARGET" --json > "$json"
+          node .gitwho/scripts/summary.mjs "$json" >> "$GITHUB_STEP_SUMMARY"
+
+          count=$(node .gitwho/scripts/summary.mjs "$json" --count)
+          echo "exposed=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Fail when addresses are exposed
+        if: ${{ inputs.fail-on-exposed && steps.audit.outputs.exposed != '0' }}
+        run: |
+          echo "::error file=.github/workflows/email-audit.yml::Exposed author email addresses found. See the job summary for the list and the fix."
+          exit 1

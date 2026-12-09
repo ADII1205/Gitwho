@@ -1,0 +1,29 @@
+# Copy this file into your repository as .github/workflows/email-audit.yml
+#
+# Example:
+#   jobs:
+#     audit:
+#       uses: ADII1205/Gitwho/.github/workflows/email-audit.yml@main
+#
+# Set `fail-on-exposed: true` once your history is clean, so a future commit
+# made with a real address breaks the build instead of going unnoticed.
+
+name: Email audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    uses: ADII1205/Gitwho/.github/workflows/email-audit.yml@main
+    with:
+      # Audit the whole repository. Point this at a subdirectory monorepo if needed.
+      path: '.'
+      # Start with false while you clean up history, then flip it to true.
+      fail-on-exposed: false

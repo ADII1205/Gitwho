@@ -5,7 +5,7 @@
 [![license](https://img.shields.io/badge/license-MIT-2dd4bf?style=flat-square)](./LICENSE)
 [![dependencies](https://img.shields.io/badge/dependencies-0-2dd4bf?style=flat-square)](./package.json)
 [![node](https://img.shields.io/badge/node-%3E%3D18-2dd4bf?style=flat-square)](./package.json)
-[![tests](https://img.shields.io/badge/tests-11%20passing-2dd4bf?style=flat-square)](./test)
+[![tests](https://img.shields.io/badge/tests-16%20passing-2dd4bf?style=flat-square)](./test)
 
 **[Read the guide →](https://adii1205.github.io/Gitwho/)** — how the leak works, what an email reveals, and the three-command fix.
 
@@ -114,6 +114,46 @@ anything that is not `@users.noreply.github.com`.
 | `--all` | With `audit`, scan immediate subdirectory repos |
 | `--help` | Usage |
 
+## Check every push, automatically
+
+The audit is also a reusable GitHub Action. Drop this into a repository and every push
+reports exposed addresses in the Actions job summary — no server, no secrets, no install:
+
+```yaml
+# .github/workflows/email-audit.yml
+name: Email audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    uses: ADII1205/Gitwho/.github/workflows/email-audit.yml@main
+    with:
+      path: '.'
+      fail-on-exposed: false   # flip to true once history is clean
+```
+
+The summary looks like this:
+
+> **1** author address exposed in public git history.
+>
+> | Repository | Email | Commits | Last seen |
+> | --- | --- | ---: | --- |
+> | `repo` | `you@gmail.com` | 12 | 2026-12-08 |
+
+Set `fail-on-exposed: true` after you have cleaned up, and any future commit made with a
+real address breaks the build instead of quietly leaking. A ready-to-copy version lives in
+[`examples/email-audit.yml`](./examples/email-audit.yml).
+
+Only `contents: read` is required. The workflow checks out with `fetch-depth: 0`, because
+auditing history from a shallow clone would only ever see the latest commit.
+
 ## Fixing what it finds
 
 1. **Stop future leaks**
@@ -153,7 +193,9 @@ profile.
 bin/gitwho.mjs        CLI: argument parsing, rendering, remediation text
 lib/patch.mjs         .patch parsing, email classification, URL handling
 lib/audit.mjs         git log reader, per-email summariser
-test/                 node:test suites (11 tests)
+scripts/summary.mjs   GitHub Actions job-summary renderer
+test/                 node:test suites (16 tests)
+examples/             copy-paste workflow for other repositories
 docs/                 the guide served on GitHub Pages
 ```
 
