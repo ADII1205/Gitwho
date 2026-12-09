@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>gitwho — is your GitHub leaking your real email?</title>
+<meta name="description" content="GitHub serves every commit as a raw patch, and the From header carries the author's email. Learn what that exposes, what an email address reveals about you, and how to fix it in three commands." />
+<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" content="#07131a" />
+<meta name="robots" content="index, follow" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="gitwho" />
+<meta property="og:title" content="gitwho — is your GitHub leaking your real email?" />
+<meta property="og:description" content="Every commit on GitHub can be read as a raw patch. The From header is your inbox. Here is how to check, what it reveals, and how to fix it." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="gitwho — is your GitHub leaking your real email?" />
+<meta name="twitter:description" content="Every commit on GitHub can be read as a raw patch. The From header is your inbox." />
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232dd4bf'/><text x='16' y='22' font-family='monospace' font-size='15' font-weight='700' text-anchor='middle' fill='%23052b28'>@</text></svg>" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="./">
+    <span class="brand-mark" aria-hidden="true">@</span>
+    <span>gitwho</span>
+  </a>
+  <nav aria-label="Primary">
+    <a href="#leak">The leak</a>
+    <a href="#reveals">What it reveals</a>
+    <a href="#fix">Fix it</a>
+    <a class="ghost" href="https://github.com/ADII1205/Gitwho">GitHub ↗</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <p class="eyebrow">git history · privacy</p>
+    <h1>Your commit said<br />more than you meant.</h1>
+    <p class="lede">
+      GitHub serves every commit as a raw patch. One of the headers is your email
+      address — the real one, the one you check every morning. Anyone can read it
+      by adding four characters to a URL.
+    </p>
+
+    <div class="terminal" role="img" aria-label="Terminal showing an exposed email address in a git patch">
+      <div class="terminal-bar"><span></span><span></span><span></span></div>
+<pre><code><span class="t-dim">$</span> curl -s https://github.com/you/repo/commit/4c1f2a9<strong>.patch</strong>
+
+From 4c1f2a9d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39 Mon Sep 17 00:00:00 2001
+<span class="t-key">From:</span> <span class="t-warn">Your Name &lt;your.real.inbox@gmail.com&gt;</span>
+<span class="t-dim">Date:</span> Tue, 8 Dec 2026 22:40:34 +0530
+<span class="t-dim">Subject:</span> [PATCH] chore: add community health files</code></pre>
+    </div>
+
+    <div class="cta-row">
+      <a class="btn primary" href="https://github.com/ADII1205/Gitwho">Get the auditor</a>
+      <a class="btn" href="#reveals">What can one email reveal?</a>
+    </div>
+
+    <p class="footnote">No account, no token, no API key. The data is served publicly by design.</p>
+  </section>
+
+  <section id="leak" class="section">
+    <h2>How the leak happens</h2>
+    <p class="section-lede">
+      A commit is not just a diff. It stores an <em>author</em> and a <em>committer</em>,
+      each as <code>Name &lt;email&gt; timestamp</code>. When you commit for the first time,
+      git guesses an identity from your machine if you have not configured one — usually
+      your real address.
+    </p>
+
+    <div class="grid three">
+      <article class="card">
+        <span class="card-num">01</span>
+        <h3>git guesses</h3>
+        <p>No <code>user.email</code>? git falls back to <code>you@your-laptop</code> or whatever your
+        global config, GitHub desktop app or IDE set years ago.</p>
+      </article>
+      <article class="card">
+        <span class="card-num">02</span>
+        <h3>it is baked in</h3>
+        <p>The address lives inside the commit object. Changing your GitHub setting later does
+        not rewrite history — the old commits keep the old address forever.</p>
+      </article>
+      <article class="card">
+        <span class="card-num">03</span>
+        <h3>it is public</h3>
+        <p>Every commit is reachable at <code>/commit/&lt;sha&gt;.patch</code> with no login. Mirrors,
+        forks and search engines copy it.</p>
+      </article>
+    </div>
+
+    <div class="callout">
+      <strong>Force-pushing does not undo it.</strong> Forks keep the old objects, GitHub caches
+      rendered patches, and public datasets have already scraped them. Rewriting history is
+      harm reduction, not erasure.
+    </div>
+  </section>
+
+  <section id="reveals" class="section">
+    <h2>What an email address tells someone</h2>
+    <p class="section-lede">
+      An address is not a single fact. It is a join key — one that links your code, your
+      accounts, your employer and your breach history together.
+    </p>
+
+    <div class="grid two">
+      <article class="card tall">
+        <h3>Your offline identity</h3>
+        <p>
+          The <code>From</code> header pairs the address with a display name, often your full
+          name. Local parts like <code>firstname.lastname</code>, a birth year, a college
+          abbreviation or a phone number turn a pseudonymous account into a real person.
+        </p>
+      </article>
+
+      <article class="card tall">
+        <h3>Where you work</h3>
+        <p>
+          A <code>@company.com</code> address in a commit proves employment and dates it.
+          Recruiters, sales teams and attackers all treat that as a verified signal.
+        </p>
+      </article>
+
+      <article class="card tall">
+        <h3>Every other account you own</h3>
+        <p>
+          The same address appears on forums, package registries, mailing lists and
+          Gravatar — where its hash resolves to a photo, a name and links. That is a
+          cross-service profile, assembled from public data.
+        </p>
+      </article>
+
+      <article class="card tall">
+        <h3>Breaches you were in</h3>
+        <p>
+          Breach indexes answer "was this address in a leak?" in one query. The returned
+          passwords get reused against the same address elsewhere — credential stuffing
+          does not need to break anything.
+        </p>
+      </article>
+
+      <article class="card tall">
+        <h3>Which era you joined</h3>
+        <p>
+          <code>@gmail.com</code> with an early handle, <code>@yahoo</code>, <code>@hotmail</code>,
+          a university domain that no longer issues accounts — the provider and the handle
+          style date the account and hint at its age and region.
+        </p>
+      </article>
+
+      <article class="card tall">
+        <h3>A credible attack vector</h3>
+        <p>
+          "Your GitHub token expired", "unusual sign-in from Chrome on Windows", "your
+          package was flagged" — phishing works because the address is genuinely yours and
+          the context is genuinely true.
+        </p>
+      </article>
+    </div>
+
+    <p class="section-note">
+      None of this requires hacking. It is correlation over information that is published
+      under your name, on purpose, by a service you chose.
+    </p>
+  </section>
+
+  <section id="fix" class="section">
+    <h2>Fix it in three commands</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Stop new leaks at the source</h3>
+        <p>GitHub → Settings → Emails → tick <strong>Keep my email addresses private</strong>.
+        GitHub then gives you an address of the form <code>&lt;id&gt;+&lt;username&gt;@users.noreply.github.com</code>.</p>
+      </li>
+      <li>
+        <h3>Point git at the noreply address</h3>
+<pre><code>git config --global user.email "12345678+you@users.noreply.github.com"
+git config --global user.useConfigOnly true</code></pre>
+        <p><code>useConfigOnly</code> is the important one. Without it, git silently invents an
+        address from your hostname instead of refusing to commit.</p>
+      </li>
+      <li>
+        <h3>Check what is already out there</h3>
+<pre><code>gitwho audit --all ~/code</code></pre>
+        <p>Lists every author email in your local repositories and flags the ones that are
+        not <code>@users.noreply.github.com</code>.</p>
+      </li>
+      <li>
+        <h3>Rewrite the history, if you need to</h3>
+<pre><code>git filter-repo --email-callback \
+  'return email.replace(b"you@gmail.com",
+     b"12345678+you@users.noreply.github.com")'</code></pre>
+        <p>Then force-push. Accept that forks and caches may keep the old commits.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>What gitwho will not do</h2>
+    <div class="grid two">
+      <article class="card quiet">
+        <h3>No username → email lookup</h3>
+        <p>There is no way to hand it a handle and get an inbox back. That is a harvester,
+        and harvesters are how address lists get built.</p>
+      </article>
+      <article class="card quiet">
+        <h3>No bulk enumeration</h3>
+        <p>No paging through somebody else's history, no per-repo author dumps, no CSV export.
+        One commit at a time, or your own repositories.</p>
+      </article>
+    </div>
+    <p class="section-note">
+      The technique is public and trivially scriptable. The point of the tool is to show the
+      person who owns the commits, not to build a mailing list from them.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <p>
+    <strong>gitwho</strong> — MIT, no dependencies, Node 18+.
+    <a href="https://github.com/ADII1205/Gitwho">Source on GitHub</a>
+  </p>
+  <p class="footnote">
+    Built as a privacy audit. If you need to reach a maintainer, use their
+    <code>SECURITY.md</code> or a private advisory — not a scraper.
+  </p>
+</footer>
+
+</body>
+</html>

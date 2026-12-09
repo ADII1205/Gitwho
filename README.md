@@ -1,52 +1,69 @@
 # gitwho
 
-**See the identity a commit actually carries — and find out whether your own repos are leaking your real email address.**
+**Find out whether your own commits are leaking your real email address — and what that address reveals about you.**
 
-Every GitHub commit is readable as a raw patch by appending `.patch` to its URL. The
-`From:` header in that patch contains the author's email. If you never configured a
-noreply address, that is your personal inbox, published in public git history and
-indexable by anyone.
+[![license](https://img.shields.io/badge/license-MIT-2dd4bf?style=flat-square)](./LICENSE)
+[![dependencies](https://img.shields.io/badge/dependencies-0-2dd4bf?style=flat-square)](./package.json)
+[![node](https://img.shields.io/badge/node-%3E%3D18-2dd4bf?style=flat-square)](./package.json)
+[![tests](https://img.shields.io/badge/tests-11%20passing-2dd4bf?style=flat-square)](./test)
 
-`gitwho` shows you the header for a single commit, and audits your own repositories for
-addresses you probably did not mean to publish.
+**[Read the guide →](https://adii1205.github.io/Gitwho/)** — how the leak works, what an email reveals, and the three-command fix.
+
+---
+
+GitHub serves every commit as a raw patch. Append `.patch` to any commit URL and the
+first header is the author's identity:
 
 ```console
-$ gitwho commit https://github.com/ADII1205/skinline/commit/4c1f2a9
+$ curl -s https://github.com/you/repo/commit/4c1f2a9.patch | head -4
 
-repo    ADII1205/skinline
-commit  4c1f2a9d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39
-date    Tue, 8 Dec 2026 22:40:34 +0530
-subject chore: add community health files and CI workflow
-
-author  Adhiraj Bhintade
-email   adhirajbhintade@gmail.com
-status  EXPOSED — a real mailbox, readable by anyone
+From 4c1f2a9d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39 Mon Sep 17 00:00:00 2001
+From: Your Name <your.real.inbox@gmail.com>
+Date: Tue, 8 Dec 2026 22:40:34 +0530
+Subject: [PATCH] chore: add community health files
 ```
 
-## What it deliberately does not do
+No login, no token, no exploit. If you never configured a noreply address, that inbox is
+public and has been indexed. `gitwho` tells you where it is and how to close it.
 
-This is a privacy tool, not a harvesting tool. There is:
+```console
+$ gitwho audit --all ~/code
 
-- no username → email lookup,
-- no "list every author in a repo" mode,
-- no pagination across someone else's commit history,
-- no bulk export.
+/home/you/code/project-a
+  exposed   you@gmail.com                       (900 commits, last 2026-12-07)
+/home/you/code/project-b
+  noreply   12345678+you@users.noreply.github.com  (3 commits, last 2026-12-09)
 
-One commit at a time, or your own repositories. If you need to contact a maintainer,
-use the `SECURITY.md`, a private vulnerability report, or the contact they chose to
-publish on their profile — not a scraper.
+1 author email exposed across 2 repos.
+```
+
+## What an exposed address tells someone
+
+It is not one fact — it is a **join key**. A single address links:
+
+| Signal | Why it matters |
+| --- | --- |
+| Display name in the header | Turns a handle into a real, searchable person |
+| Local part (`first.last`, birth year, college) | Leaks identity, age, institution |
+| Domain (`@company.com`) | Proves employment and dates it |
+| Presence on Gravatar, forums, registries | Builds a cross-service profile from public data |
+| Breach indexes | Answers "was this address in a leak?" in one query |
+| Provider and handle style | Dates the account, hints at region |
+
+The realistic outcome is not a targeted hack. It is credible phishing ("your GitHub token
+expired") and credential stuffing against an address that is verifiably yours.
 
 ## Install
 
 No dependencies. Node 18 or newer.
 
 ```bash
-git clone https://github.com/ADII1205/gitwho.git
-cd gitwho
+git clone https://github.com/ADII1205/Gitwho.git
+cd Gitwho
 node bin/gitwho.mjs --help
 ```
 
-Make it global if you like:
+Optionally expose it on your PATH:
 
 ```bash
 npm link
@@ -57,10 +74,23 @@ gitwho --help
 
 ### `gitwho commit <url|owner/repo@sha>`
 
-Fetches `https://github.com/<owner>/<repo>/commit/<sha>.patch` and prints the parsed
-`From`, `Date`, `Subject` and a verdict on the address.
+Fetches `https://github.com/<owner>/<repo>/commit/<sha>.patch`, parses `From`, `Date` and
+`Subject`, and returns a verdict on the address.
 
-Accepts the shapes you actually copy from the address bar:
+```console
+$ gitwho commit https://github.com/ADII1205/Gitwho/commit/f5f1fb6
+
+repo    ADII1205/Gitwho
+commit  f5f1fb6...
+date    Thu, 10 Dec 2026 ...
+subject feat: audit your own commits for exposed email addresses
+
+author  Adhiraj Bhintade
+email   109074991+ADII1205@users.noreply.github.com
+status  noreply — GitHub relay address, nothing personal leaked
+```
+
+Accepts the shapes you actually copy:
 
 ```
 https://github.com/owner/repo/commit/<sha>
@@ -68,62 +98,74 @@ https://github.com/owner/repo/commit/<sha>.patch
 owner/repo@<sha>
 ```
 
-Add `--json` for machine output.
-
 ### `gitwho audit [path] [--all]`
 
-Walks local git history with `git log --all` and groups every commit by author email,
-flagging addresses that are not `@users.noreply.github.com`.
+Walks local history with `git log --all`, groups every commit by author email, and flags
+anything that is not `@users.noreply.github.com`.
 
-```console
-$ gitwho audit --all ~/code
+`--all` also descends into direct subdirectories that are git repositories — handy for a
+`~/code` folder full of clones.
 
-/home/you/code/skinline
-  exposed   you@gmail.com        (14 commits, last 2026-12-08)
-  noreply   123+you@users.noreply.github.com  (2 commits, last 2026-12-09)
-```
+### Flags
 
-Add `--json` for machine output.
+| Flag | Effect |
+| --- | --- |
+| `--json` | Machine-readable output |
+| `--all` | With `audit`, scan immediate subdirectory repos |
+| `--help` | Usage |
 
 ## Fixing what it finds
 
 1. **Stop future leaks**
    ```bash
-   GitHub → Settings → Emails → "Keep my email addresses private"
-   git config --global user.email "<id>+<username>@users.noreply.github.com"
+   # GitHub → Settings → Emails → "Keep my email addresses private"
+   git config --global user.email "12345678+you@users.noreply.github.com"
    git config --global user.useConfigOnly true
    ```
-   `useConfigOnly` is the important one: it makes git refuse to commit if no email is
-   configured, instead of silently guessing one from the hostname.
 
-2. **Already-pushed commits** — only history rewriting removes them:
+   `useConfigOnly` is the one that matters. Without it, git silently invents an address
+   from your hostname rather than refusing to commit.
+
+2. **Already-pushed commits** — only a history rewrite removes them:
    ```bash
    git filter-repo --email-callback \
-     'return email.replace(b"you@gmail.com", b"<id>+<username>@users.noreply.github.com")'
+     'return email.replace(b"you@gmail.com", b"12345678+you@users.noreply.github.com")'
    ```
-   Force-push afterwards. Note that forks keep the old objects, and GitHub caches
-   rendered patches, so treat this as mitigation rather than erasure.
+   Force-push after. This is mitigation, not erasure: forks keep old objects and GitHub
+   caches rendered patches.
 
-## How the leak works
+## What this deliberately does not do
 
-A commit object stores `author` and `committer` as `Name <email> <timestamp>`. GitHub
-serves the object as a mbox-style patch; the first header is the author identity.
+This is a privacy audit, not a harvesting tool. There is:
+
+- no username → email lookup,
+- no "list every author in a repo" mode,
+- no pagination across someone else's commit history,
+- no bulk or CSV export.
+
+One commit at a time, or your own repositories. If you need to contact a maintainer, use
+their `SECURITY.md`, a private vulnerability report, or the contact they publish on their
+profile.
+
+## Project layout
 
 ```
-From 4c1f2a9d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39 Mon Sep 17 00:00:00 2001
-From: Adhiraj Bhintade <adhirajbhintade@gmail.com>
-Date: Tue, 8 Dec 2026 22:40:34 +0530
-Subject: [PATCH] chore: add community health files and CI workflow
+bin/gitwho.mjs        CLI: argument parsing, rendering, remediation text
+lib/patch.mjs         .patch parsing, email classification, URL handling
+lib/audit.mjs         git log reader, per-email summariser
+test/                 node:test suites (11 tests)
+docs/                 the guide served on GitHub Pages
 ```
-
-Nothing is exploited here — the data is served by design, to anyone, without
-authentication. The tool just makes it visible to the person it belongs to.
 
 ## Tests
 
 ```bash
 node --test
 ```
+
+CI runs the suite on Node 20 and 22, then audits the repository against itself — the
+project enforces its own advice. Its own commits use
+`109074991+ADII1205@users.noreply.github.com`.
 
 ## License
 
