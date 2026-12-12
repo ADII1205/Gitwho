@@ -1,15 +1,15 @@
-﻿# gitwho
+# gitwho
 
 **[Live website on Vercel ↗](https://gitwho-five.vercel.app)**
 
-**Find out whether your own commits are leaking your real email address â€” and what that address reveals about you.**
+**Find out whether your own commits are leaking your real email address — and what that address reveals about you.**
 
 [![license](https://img.shields.io/badge/license-MIT-2dd4bf?style=flat-square)](./LICENSE)
 [![dependencies](https://img.shields.io/badge/dependencies-0-2dd4bf?style=flat-square)](./package.json)
 [![node](https://img.shields.io/badge/node-%3E%3D18-2dd4bf?style=flat-square)](./package.json)
-[![tests](https://img.shields.io/badge/tests-25%20passing-2dd4bf?style=flat-square)](./test)
+[![CI](https://github.com/ADII1205/Gitwho/actions/workflows/ci.yml/badge.svg)](https://github.com/ADII1205/Gitwho/actions/workflows/ci.yml)
 
-**[Read the guide â†’](https://adii1205.github.io/Gitwho/)** â€” how the leak works, what an email reveals, and the three-command fix.
+**[Read the guide →](https://adii1205.github.io/Gitwho/)** — how the leak works, what an email reveals, and the three-command fix.
 
 ---
 
@@ -41,7 +41,7 @@ $ gitwho audit --all ~/code
 
 ## What an exposed address tells someone
 
-It is not one fact â€” it is a **join key**. A single address links:
+It is not one fact — it is a **join key**. A single address links:
 
 | Signal | Why it matters |
 | --- | --- |
@@ -89,7 +89,7 @@ subject feat: audit your own commits for exposed email addresses
 
 author  Adhiraj Bhintade
 email   109074991+ADII1205@users.noreply.github.com
-status  noreply â€” GitHub relay address, nothing personal leaked
+status  noreply — GitHub relay address, nothing personal leaked
 ```
 
 Accepts the shapes you actually copy:
@@ -105,7 +105,7 @@ owner/repo@<sha>
 Walks local history with `git log --all`, groups every commit by author email, and flags
 anything that is not `@users.noreply.github.com`.
 
-`--all` also descends into direct subdirectories that are git repositories â€” handy for a
+`--all` also descends into direct subdirectories that are git repositories — handy for a
 `~/code` folder full of clones.
 
 ### `gitwho serve [path] [--port=4190]`
@@ -119,7 +119,7 @@ $ gitwho serve ~/code
 
 gitwho  C:\Users\you\code
 identity  Your Name <you@gmail.com>
-status    EXPOSED â€” the page lists every affected commit
+status    EXPOSED — the page lists every affected commit
 
   http://127.0.0.1:4190
   Bound to 127.0.0.1. No username field: the target comes from git config.
@@ -129,7 +129,7 @@ status    EXPOSED â€” the page lists every affected commit
 harvester, whether it is a CLI flag or an input element. `serve` gets its target from the
 machine instead: to audit somebody else you would have to already know their email, which
 is the thing you were trying to find. The page is bound to loopback, sends `noindex`, and
-carries no telemetry â€” it exists so the person who owns the commits can see them.
+carries no telemetry — it exists so the person who owns the commits can see them.
 
 ### Flags
 
@@ -143,7 +143,7 @@ carries no telemetry â€” it exists so the person who owns the commits can s
 ## Check every push, automatically
 
 The audit is also a reusable GitHub Action. Drop this into a repository and every push
-reports exposed addresses in the Actions job summary â€” no server, no secrets, no install:
+reports exposed addresses in the Actions job summary — no server, no secrets, no install:
 
 ```yaml
 # .github/workflows/email-audit.yml
@@ -184,7 +184,7 @@ auditing history from a shallow clone would only ever see the latest commit.
 
 1. **Stop future leaks**
    ```bash
-   # GitHub â†’ Settings â†’ Emails â†’ "Keep my email addresses private"
+   # GitHub → Settings → Emails → "Keep my email addresses private"
    git config --global user.email "12345678+you@users.noreply.github.com"
    git config --global user.useConfigOnly true
    ```
@@ -192,7 +192,7 @@ auditing history from a shallow clone would only ever see the latest commit.
    `useConfigOnly` is the one that matters. Without it, git silently invents an address
    from your hostname rather than refusing to commit.
 
-2. **Already-pushed commits** â€” only a history rewrite removes them:
+2. **Already-pushed commits** — only a history rewrite removes them:
    ```bash
    git filter-repo --email-callback \
      'return email.replace(b"you@gmail.com", b"12345678+you@users.noreply.github.com")'
@@ -204,7 +204,7 @@ auditing history from a shallow clone would only ever see the latest commit.
 
 This is a privacy audit, not a harvesting tool. There is:
 
-- no username â†’ email lookup,
+- no username → email lookup,
 - no "list every author in a repo" mode,
 - no pagination across someone else's commit history,
 - no bulk or CSV export.
@@ -222,7 +222,7 @@ lib/audit.mjs         git log reader, per-email summariser
 lib/identity.mjs      git config identity, remote parsing, per-email commits
 lib/server.mjs        the loopback report page behind `gitwho serve`
 scripts/summary.mjs   GitHub Actions job-summary renderer
-test/                 node:test suites (25 tests)
+test/                 node:test suites
 examples/             copy-paste workflow for other repositories
 docs/                 the guide served on GitHub Pages
 ```
@@ -233,7 +233,7 @@ docs/                 the guide served on GitHub Pages
 node --test
 ```
 
-CI runs the suite on Node 20 and 22, then audits the repository against itself â€” the
+CI runs the suite on Node 20 and 22, then audits the repository against itself — the
 project enforces its own advice. Its own commits use
 `109074991+ADII1205@users.noreply.github.com`.
 
