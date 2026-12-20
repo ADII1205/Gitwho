@@ -87,7 +87,7 @@ commit  f5f1fb6...
 date    Thu, 10 Dec 2026 ...
 subject feat: audit your own commits for exposed email addresses
 
-author  Adhiraj Bhintade
+author  Example Developer
 email   109074991+ADII1205@users.noreply.github.com
 status  noreply — GitHub relay address, nothing personal leaked
 ```
