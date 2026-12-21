@@ -108,6 +108,11 @@ anything that is not `@users.noreply.github.com`.
 `--all` also descends into direct subdirectories that are git repositories — handy for a
 `~/code` folder full of clones.
 
+The audit only sees history available in each local clone. A shallow clone may omit
+older exposed addresses, and repositories nested more than one directory below the
+scan root are not discovered. Repositories whose `git log` fails are skipped, so a
+clean report is not proof that every repository was successfully audited.
+
 ### `gitwho serve [path] [--port=4190]`
 
 The same audit, in a page. It starts on `http://127.0.0.1:4190`, reads the identity this
