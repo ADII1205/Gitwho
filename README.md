@@ -115,9 +115,10 @@ clean report is not proof that every repository was successfully audited.
 
 ### `gitwho serve [path] [--port=4190]`
 
-The same audit, in a page. It starts on `http://127.0.0.1:4190`, reads the identity this
-machine commits as from `git config`, and lists every commit authored under that address,
-each linking to its public `.patch` URL.
+The same audit, in a page. It starts on `http://127.0.0.1:4190` and resolves the identity
+from each repository's `git config` (using a repository-local setting when present, or the
+global setting otherwise). It lists commits authored under that repository's resolved
+identity, each linking to its public `.patch` URL.
 
 ```console
 $ gitwho serve ~/code
